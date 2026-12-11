@@ -138,7 +138,7 @@ class FeaturesConfig:
     the plugin's create(). Option DEFAULTS live in the plugin modules,
     not here — new plugin options never touch this file."""
     commands: list[str] = field(
-        default_factory=lambda: ["seen", "whoami", "stats", "ping", "weather", "solar"]
+        default_factory=lambda: ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
     )
     plugins: dict[str, dict] = field(default_factory=dict)
 
