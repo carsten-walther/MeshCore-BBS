@@ -399,3 +399,32 @@ class TestBbsHandlers:
         assert await bbs._weather_channel_command("key", "Alice", "") == [
             "Usage: !weather-channel <location>"
         ]
+
+    async def test_mesh_tide_channel_command_publishes_to_test(self):
+        bbs = _bare_bbs(cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
+        published = []
+
+        async def tide_handler(pubkey, name, port):
+            assert (pubkey, name, port) == ("user-key", "Alice", "Le Havre")
+            return ["Marées - Le Havre", "BM 06:28 - 2.26 m", "Source : api-maree.fr"]
+
+        async def send_channel(channel):
+            published.append((channel.name, channel.text))
+            return channel.name
+
+        bbs._tide_plugin = CommandPlugin("tide", "tide", tide_handler)
+        bbs._send_channel_advert = send_channel
+
+        result = await bbs._tide_channel_command("user-key", "Alice", "Le Havre")
+
+        assert published == [(
+            "#test", "Marées - Le Havre BM 06:28 - 2.26 m Source : api-maree.fr"
+        )]
+        assert result == ["Tide report for Le Havre published to '#test'."]
+
+    async def test_mesh_tide_channel_command_requires_port(self):
+        bbs = _bare_bbs()
+        bbs._tide_plugin = None
+        assert await bbs._tide_channel_command("key", "Alice", "") == [
+            "Usage: !tide-channel <port> [date]"
+        ]
