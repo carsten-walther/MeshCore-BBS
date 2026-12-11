@@ -8,7 +8,7 @@ import types
 from bbs.config import FeaturesConfig
 from bbs.messages import Messages
 from bbs.plugin import CommandPlugin
-from bbs.plugins import load_plugins, solar, weather
+from bbs.plugins import load_plugins, solar, tide, weather
 
 
 def _fake_module(name: str, **attrs) -> types.ModuleType:
@@ -22,7 +22,7 @@ class TestLoader:
     def test_loads_the_shipped_plugins_from_the_default_config(self):
         features = FeaturesConfig()  # default commands list
         plugins = load_plugins(features.commands, features, Messages())
-        assert [p.name for p in plugins] == ["weather", "solar"]
+        assert [p.name for p in plugins] == ["weather", "solar", "tide"]
 
     def test_builtin_optionals_are_skipped_silently(self, caplog):
         with caplog.at_level(logging.WARNING, logger="bbs.plugins"):
@@ -71,7 +71,7 @@ class TestLoader:
 
     def test_translations_are_merged_into_messages(self):
         messages = Messages("de")
-        load_plugins(["weather", "solar"], FeaturesConfig(), messages)
+        load_plugins(["weather", "solar", "tide"], FeaturesConfig(), messages)
         assert messages.t("Usage: !weather <location>") == "Nutzung: !weather <ort>"
         assert messages.t("Solar data unavailable.") == "Solardaten nicht verfügbar."
 
@@ -97,7 +97,7 @@ class TestLoader:
 class TestShippedPluginModules:
     """Every plugin in the package must satisfy the loader contract."""
 
-    _SHIPPED = (weather, solar)
+    _SHIPPED = (weather, solar, tide)
 
     def test_translation_placeholders_match_their_english_keys(self):
         def placeholders(s: str) -> list[str]:
