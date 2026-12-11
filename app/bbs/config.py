@@ -138,7 +138,7 @@ class FeaturesConfig:
     the plugin's create(). Option DEFAULTS live in the plugin modules,
     not here — new plugin options never touch this file."""
     commands: list[str] = field(
-        default_factory=lambda: ["seen", "whoami", "stats", "ping", "weather", "solar"]
+        default_factory=lambda: ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
     )
     plugins: dict[str, dict] = field(default_factory=dict)
 
@@ -409,7 +409,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> AppConfig:
         ),
         features=FeaturesConfig(
             commands=features_raw.get(
-                "commands", ["seen", "whoami", "stats", "ping", "weather", "solar"]
+                "commands", ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
             ),
             plugins=_features_plugins(features_raw),
         ),
