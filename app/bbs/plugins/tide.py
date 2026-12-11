@@ -90,6 +90,14 @@ def _format_extrema(site_name: str, day: date, extrema: list[dict[str, Any]]) ->
     return lines
 
 
+def _extract_sites(payload: Any) -> list[dict[str, Any]]:
+    """Accept both the legacy list response and the current {sites: [...]} response."""
+    sites = payload.get("sites") if isinstance(payload, dict) else payload
+    if not isinstance(sites, list) or not sites:
+        raise TideError("La liste des ports est indisponible.")
+    return sites
+
+
 class ApiMareeProvider:
     """Free French tide API; API key is read from TIDE_API_KEY."""
 
@@ -112,9 +120,8 @@ class ApiMareeProvider:
     async def _get_sites(self, session: aiohttp.ClientSession) -> list[dict[str, Any]]:
         if self._sites is not None and time.monotonic() - self._sites_cached_at < _SITES_CACHE_TTL:
             return self._sites
-        sites = await self._get_json(session, "/sites")
-        if not isinstance(sites, list) or not sites:
-            raise TideError("La liste des ports est indisponible.")
+        payload = await self._get_json(session, "/sites")
+        sites = _extract_sites(payload)
         self._sites = sites
         self._sites_cached_at = time.monotonic()
         return sites
