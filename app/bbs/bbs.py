@@ -18,6 +18,7 @@ from bbs.connection import create_connection
 from bbs.device import apply_device_loc, apply_device_name, apply_flood_scope, apply_radio_config, query_device_info
 from bbs.messages import Messages
 from bbs.mqtt import MqttPublisher
+from bbs.plugin import CommandPlugin
 from bbs.plugins import load_plugins
 from bbs.store import BBSStore
 
@@ -94,6 +95,7 @@ class MeshCoreBBS:
         self._rx_log_recent: deque[tuple[float, dict]] = deque(maxlen=_RX_LOG_BUFFER)
         self._mqtt: MqttPublisher | None = None
         self._admin_server: AdminServer | None = None
+        self._weather_plugin: CommandPlugin | None = None
 
     # --- Generic task runners (all scheduled work goes through these) ----
 
@@ -179,6 +181,12 @@ class MeshCoreBBS:
         self._store.connect()
         for room in self._cfg.bbs.rooms.names:
             self._store.create_room(room, created_by="config")
+        plugins = load_plugins(
+            self._cfg.bbs.features.commands, self._cfg.bbs.features, self._messages
+        )
+        self._weather_plugin = next(
+            (plugin for plugin in plugins if plugin.name == "weather"), None
+        )
         self._router = CommandRouter(
             self._store,
             max_message_length=self._cfg.bbs.messaging.max_len,
@@ -188,9 +196,7 @@ class MeshCoreBBS:
             rate_limit=self._cfg.bbs.messaging.rate_limit,
             messages=self._messages,
             additional_commands=self._cfg.bbs.features.commands,
-            plugins=load_plugins(
-                self._cfg.bbs.features.commands, self._cfg.bbs.features, self._messages
-            ),
+            plugins=plugins,
         )
 
         self._start_scheduled_tasks()
@@ -481,7 +487,12 @@ class MeshCoreBBS:
             _LOGGER.warning(f"Channel advert skipped for '{channel.name}': {e}")
             return None
         msg = _render_channel_text(channel.text, self._cfg.bbs.name)
-        await self._require_mc().commands.send_chan_msg(idx, msg)
+        result = await self._require_mc().commands.send_chan_msg(idx, msg)
+        if result is None or result.type == EventType.ERROR:
+            detail = getattr(result, "payload", "no response from device")
+            raise RuntimeError(
+                f"Failed to send message to channel '{channel.name}': {detail}"
+            )
         _LOGGER.info(f"Channel advert sent to '{channel.name}'.")
         return channel.name
 
@@ -662,6 +673,7 @@ class MeshCoreBBS:
             "advert": self._admin_advert,
             "advert-channel": self._admin_advert_channel,
             "advert-channels": self._admin_advert_channels,
+            "weather-channel": self._admin_weather_channel,
         }
 
     # Contact fields forwarded over the socket — an explicit selection so a
@@ -715,6 +727,26 @@ class MeshCoreBBS:
         if sent is None:
             raise RuntimeError(f"Could not send to channel '{channel}' — see the BBS log.")
         return sent
+
+    async def _admin_weather_channel(self, args: dict) -> str:
+        """Fetch weather through the already-loaded !weather plugin and post it to #test."""
+        location = str(args.get("location", "")).strip()
+        if not location:
+            raise RuntimeError("A location is required (weather-channel <location>).")
+        if self._weather_plugin is None:
+            raise RuntimeError(
+                "The weather plugin is not enabled. Add 'weather' to bbs.features.commands."
+            )
+
+        lines = await self._weather_plugin.handler("", "", location)
+        message = " ".join(line.strip() for line in lines if line.strip())
+        if not message:
+            raise RuntimeError(f"The weather provider returned no result for '{location}'.")
+
+        sent = await self._send_channel_advert(ChannelConfig(name="#test", text=message))
+        if sent is None:
+            raise RuntimeError("Could not send the weather report to '#test' — see the BBS log.")
+        return f"Weather for {location} sent to '{sent}': {message}"
 
     async def _send_dm(self, contact: dict, text: str) -> bool:
         """Send a direct message to a resolved contact.
