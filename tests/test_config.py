@@ -188,6 +188,21 @@ class TestPluginOptions:
         p.write_text(f"bbs:\n  features:\n{features_yaml}")
         return load_config(p)
 
+    def test_advert_admin_pubkeys_are_normalized_and_invalid_entries_ignored(self, tmp_path):
+        cfg = self._load(
+            tmp_path,
+            "    advert_admin_pubkeys:\n"
+            "      - \"AB\"\n",
+        )
+        assert cfg.bbs.features.advert_admin_pubkeys == []
+
+    def test_full_advert_admin_pubkeys_are_loaded_lowercase(self, tmp_path):
+        key = "AB" * 32
+        p = tmp_path / "config.yaml"
+        p.write_text("bbs:\n  features:\n    advert_admin_pubkeys:\n      - " + key + "\n")
+        cfg = load_config(p)
+        assert cfg.bbs.features.advert_admin_pubkeys == [key.lower()]
+
     def test_no_defaults_are_injected(self, tmp_path):
         # Option defaults live in the plugin modules — config.py stays
         # plugin-agnostic and only carries what the config actually says.
