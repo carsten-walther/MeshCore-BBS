@@ -387,7 +387,7 @@ class TestBbsHandlers:
         bbs = _bare_bbs(mc=SimpleNamespace(commands=SimpleNamespace(send_advert=send_advert)), cfg=cfg)
 
         assert await bbs._advert_command(allowed.upper(), "Alice", "--flood") == [
-            "Flood advert sent."
+            "Flood advert accepted by device."
         ]
         assert calls == [True]
         assert await bbs._advert_command("ab" * 6 + "cd" * 26, "Other", "--flood") == [
