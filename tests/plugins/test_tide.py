@@ -29,7 +29,7 @@ class TestSiteResolution:
 
     def test_partial_ambiguous_name_is_rejected(self):
         with pytest.raises(TideError, match="ambigu"):
-            _resolve_site(SITES, "Le Havre")
+            _resolve_site(SITES, "Le Hav")
 
     def test_unknown_port_lists_available_sites(self):
         with pytest.raises(TideError, match="Ports disponibles"):
