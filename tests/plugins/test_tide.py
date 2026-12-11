@@ -2,6 +2,8 @@
 
 from datetime import date
 
+import pytest
+
 from bbs.plugins.tide import (
     TideError,
     _format_extrema,
@@ -9,8 +11,6 @@ from bbs.plugins.tide import (
     _resolve_site,
     plugin,
 )
-
-import pytest
 
 
 SITES = [
