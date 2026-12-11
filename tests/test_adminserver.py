@@ -136,7 +136,7 @@ class TestAdminServer:
 
 class _FakeResult:
     def __init__(self, payload: object, error: bool = False) -> None:
-        self.type = EventType.ERROR if error else "ok"
+        self.type = EventType.ERROR if error else EventType.OK
         self.payload = payload
 
 
@@ -409,6 +409,25 @@ class TestBbsHandlers:
         bbs = _bare_bbs(mc=SimpleNamespace(commands=SimpleNamespace(send_advert=send_advert)), cfg=cfg)
         assert await bbs._advert_command(key, "Alice", "") == ["Usage: !advert --flood"]
         assert calls == []
+
+    async def test_mesh_advert_command_rejects_non_ok_device_event(self):
+        key = "ab" * 32
+
+        async def send_advert(flood):
+            assert flood is True
+            return SimpleNamespace(type=EventType.CONNECTED, payload={"unexpected": True})
+
+        cfg = SimpleNamespace(bbs=SimpleNamespace(
+            features=SimpleNamespace(advert_admin_pubkeys=[key])
+        ))
+        bbs = _bare_bbs(
+            mc=SimpleNamespace(commands=SimpleNamespace(send_advert=send_advert)),
+            cfg=cfg,
+        )
+
+        assert await bbs._advert_command(key, "Alice", "--flood") == [
+            "Flood advert failed."
+        ]
 
     async def test_mesh_weather_channel_command_publishes_to_test(self):
         bbs = _bare_bbs(cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
