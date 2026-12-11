@@ -6,6 +6,7 @@ import pytest
 
 from bbs.plugins.tide import (
     TideError,
+    _extract_sites,
     _format_extrema,
     _parse_date,
     _resolve_site,
@@ -17,6 +18,19 @@ SITES = [
     {"site_id": "le-havre-antifer", "site_name": "Le Havre-Antifer"},
     {"site_id": "fecamp", "site_name": "Fécamp"},
 ]
+
+
+
+class TestSitesPayload:
+    def test_wrapped_sites_response(self):
+        assert _extract_sites({"sites": SITES}) == SITES
+
+    def test_legacy_list_response(self):
+        assert _extract_sites(SITES) == SITES
+
+    def test_invalid_sites_response(self):
+        with pytest.raises(TideError, match="liste des ports"):
+            _extract_sites({"unexpected": []})
 
 
 class TestSiteResolution:
