@@ -12,7 +12,6 @@ from bbs.plugins.tide import (
     plugin,
 )
 
-
 SITES = [
     {"site_id": "le-havre", "site_name": "Le Havre"},
     {"site_id": "le-havre-antifer", "site_name": "Le Havre-Antifer"},
