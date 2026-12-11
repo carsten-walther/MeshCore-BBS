@@ -187,6 +187,12 @@ class MeshCoreBBS:
         self._weather_plugin = next(
             (plugin for plugin in plugins if plugin.name == "weather"), None
         )
+        if self._weather_plugin is not None:
+            plugins.append(CommandPlugin(
+                "weather-channel",
+                "!weather-channel <location> — post current weather to #test",
+                self._weather_channel_command,
+            ))
         self._router = CommandRouter(
             self._store,
             max_message_length=self._cfg.bbs.messaging.max_len,
@@ -747,6 +753,26 @@ class MeshCoreBBS:
         if sent is None:
             raise RuntimeError("Could not send the weather report to '#test' — see the BBS log.")
         return f"Weather for {location} sent to '{sent}': {message}"
+
+    async def _weather_channel_command(
+        self, pubkey: str, name: str, arg: str
+    ) -> list[str]:
+        """Fetch weather via !weather and publish it to the #test MeshCore channel."""
+        location = arg.strip()
+        if not location:
+            return ["Usage: !weather-channel <location>"]
+        if self._weather_plugin is None:
+            return ["Weather channel publishing requires the !weather plugin."]
+
+        lines = await self._weather_plugin.handler(pubkey, name, location)
+        message = " ".join(line.strip() for line in lines if line.strip())
+        if not message:
+            return [f"No weather result available for '{location}'."]
+
+        sent = await self._send_channel_advert(ChannelConfig(name="#test", text=message))
+        if sent is None:
+            return ["Could not publish the weather report to '#test'."]
+        return [f"Weather for {location} published to '{sent}'."]
 
     async def _send_dm(self, contact: dict, text: str) -> bool:
         """Send a direct message to a resolved contact.

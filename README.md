@@ -410,6 +410,7 @@ Send any of these as a direct message to the BBS node:
 | `!whereami` / `!pwd` | Show your current room and unread post count                                                       |
 | `!stats` | Show total user, post, and room counts — if enabled via `features.commands`                        |
 | `!weather [location]` | Current weather (wttr.in, open-meteo fallback) — if enabled via `features.commands`                |
+| `!weather-channel <location>` | Publish the current weather to the `#test` MeshCore channel — available when `weather` is enabled |
 | `!ping` | Signal quality of your last message (SNR, RSSI, hops, path) plus a 24h average — if enabled via `additional_commands` |
 | `!solar` | Solar indices (SFI, SSN, A, K) and HF band conditions — if enabled via `features.commands` |
 
@@ -559,6 +560,8 @@ protocol in `bbs/plugins/weather.py` (one async method:
 module's `create()`. Out of the box the BBS chains two providers: wttr.in
 first, with open-meteo.com as automatic fallback when wttr.in is down or
 rate-limited.
+
+Send `!weather-channel Le Havre` as a direct message to the BBS to publish the same current-weather result to the public `#test` MeshCore channel. This command is wired automatically whenever the `weather` plugin is enabled; it does not require a separate `features.commands` entry. The BBS also replies privately to confirm whether publication succeeded.
 
 `!weather` and `!solar` are implemented as **plugins**: a plugin is a
 module in `bbs/plugins/` whose file name equals its command name and which

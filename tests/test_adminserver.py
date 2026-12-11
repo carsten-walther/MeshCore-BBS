@@ -372,3 +372,30 @@ class TestBbsHandlers:
         args = admin._build_parser().parse_args(["weather-channel", "Le", "Havre"])
         assert args.command == "weather-channel"
         assert args.location == ["Le", "Havre"]
+
+    async def test_mesh_weather_channel_command_publishes_to_test(self):
+        bbs = _bare_bbs(cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
+        published = []
+
+        async def weather_handler(pubkey, name, location):
+            assert (pubkey, name, location) == ("user-key", "Alice", "Le Havre")
+            return ["Le Havre: ☁️ +12°C"]
+
+        async def send_channel(channel):
+            published.append((channel.name, channel.text))
+            return channel.name
+
+        bbs._weather_plugin = CommandPlugin("weather", "weather", weather_handler)
+        bbs._send_channel_advert = send_channel
+
+        result = await bbs._weather_channel_command("user-key", "Alice", "Le Havre")
+
+        assert published == [("#test", "Le Havre: ☁️ +12°C")]
+        assert result == ["Weather for Le Havre published to '#test'."]
+
+    async def test_mesh_weather_channel_command_requires_location(self):
+        bbs = _bare_bbs()
+        bbs._weather_plugin = None
+        assert await bbs._weather_channel_command("key", "Alice", "") == [
+            "Usage: !weather-channel <location>"
+        ]
