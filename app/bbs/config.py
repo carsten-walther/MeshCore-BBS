@@ -409,7 +409,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> AppConfig:
         ),
         features=FeaturesConfig(
             commands=features_raw.get(
-                "commands", ["seen", "whoami", "stats", "ping", "weather", "solar"]
+                "commands", ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
             ),
             plugins=_features_plugins(features_raw),
         ),
