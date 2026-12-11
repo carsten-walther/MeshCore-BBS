@@ -373,6 +373,43 @@ class TestBbsHandlers:
         assert args.command == "weather-channel"
         assert args.location == ["Le", "Havre"]
 
+    async def test_mesh_advert_command_sends_flood_only_for_allowlisted_full_key(self):
+        calls = []
+
+        async def send_advert(flood):
+            calls.append(flood)
+            return _FakeResult({})
+
+        allowed = "ab" * 32
+        cfg = SimpleNamespace(bbs=SimpleNamespace(
+            features=SimpleNamespace(advert_admin_pubkeys=[allowed])
+        ))
+        bbs = _bare_bbs(mc=SimpleNamespace(commands=SimpleNamespace(send_advert=send_advert)), cfg=cfg)
+
+        assert await bbs._advert_command(allowed.upper(), "Alice", "--flood") == [
+            "Flood advert sent."
+        ]
+        assert calls == [True]
+        assert await bbs._advert_command("ab" * 6 + "cd" * 26, "Other", "--flood") == [
+            "Not authorized to send adverts."
+        ]
+        assert calls == [True]
+
+    async def test_mesh_advert_command_requires_exact_flood_argument(self):
+        calls = []
+
+        async def send_advert(flood):
+            calls.append(flood)
+            return _FakeResult({})
+
+        key = "ab" * 32
+        cfg = SimpleNamespace(bbs=SimpleNamespace(
+            features=SimpleNamespace(advert_admin_pubkeys=[key])
+        ))
+        bbs = _bare_bbs(mc=SimpleNamespace(commands=SimpleNamespace(send_advert=send_advert)), cfg=cfg)
+        assert await bbs._advert_command(key, "Alice", "") == ["Usage: !advert --flood"]
+        assert calls == []
+
     async def test_mesh_weather_channel_command_publishes_to_test(self):
         bbs = _bare_bbs(cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
         published = []
