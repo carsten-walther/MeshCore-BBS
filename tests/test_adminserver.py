@@ -16,6 +16,7 @@ import admin
 from bbs.adminserver import AdminServer, socket_path
 from bbs.bbs import MeshCoreBBS
 from bbs.config import ChannelConfig
+from bbs.plugin import CommandPlugin
 
 
 @pytest.fixture
@@ -151,6 +152,7 @@ class TestBbsHandlers:
         handlers = _bare_bbs()._admin_handlers()
         assert set(handlers) == {
             "contacts", "device-info", "advert", "advert-channels", "advert-channel",
+            "weather-channel",
         }
 
     async def test_contacts_selects_json_safe_fields(self):
@@ -300,3 +302,73 @@ class TestBbsHandlers:
             await bbs._admin_advert_channel({"text": "hi"})
         with pytest.raises(RuntimeError, match="message is required"):
             await bbs._admin_advert_channel({"channel": "leipzig"})
+
+
+    async def test_advert_channel_reports_device_send_error(self):
+        async def send_device_query():
+            return _FakeResult({"max_channels": 1})
+
+        async def get_channel(idx):
+            return _FakeResult({"channel_name": "#test"})
+
+        async def send_chan_msg(idx, msg):
+            return _FakeResult("radio rejected message", error=True)
+
+        mc = SimpleNamespace(commands=SimpleNamespace(
+            send_device_query=send_device_query,
+            get_channel=get_channel,
+            send_chan_msg=send_chan_msg,
+        ))
+        bbs = _bare_bbs(
+            mc=mc,
+            cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS", channels=[])),
+        )
+        with pytest.raises(RuntimeError, match="Failed to send message to channel"):
+            await bbs._admin_advert_channel({"channel": "#test", "text": "hello"})
+
+    async def test_weather_channel_reuses_weather_plugin_and_posts_to_test(self):
+        calls = []
+
+        async def send_device_query():
+            return _FakeResult({"max_channels": 2})
+
+        async def get_channel(idx):
+            return _FakeResult({"channel_name": "#test" if idx == 0 else ""})
+
+        async def send_chan_msg(idx, msg):
+            calls.append((idx, msg))
+            return _FakeResult({})
+
+        mc = SimpleNamespace(
+            commands=SimpleNamespace(
+                send_device_query=send_device_query,
+                get_channel=get_channel,
+                send_chan_msg=send_chan_msg,
+            )
+        )
+
+        async def weather_handler(pubkey, name, location):
+            assert (pubkey, name, location) == ("", "", "Le Havre")
+            return ["Le Havre: ☁️ +12°C 80% 15km/h"]
+
+        bbs = _bare_bbs(mc=mc, cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
+        bbs._weather_plugin = CommandPlugin("weather", "weather", weather_handler)
+
+        result = await bbs._admin_weather_channel({"location": "Le Havre"})
+
+        assert "Le Havre" in result
+        assert "#test" in result
+        assert calls == [(0, "Le Havre: ☁️ +12°C 80% 15km/h")]
+
+    async def test_weather_channel_requires_location_and_enabled_plugin(self):
+        bbs = _bare_bbs(cfg=SimpleNamespace(bbs=SimpleNamespace(name="BBS")))
+        bbs._weather_plugin = None
+        with pytest.raises(RuntimeError, match="location is required"):
+            await bbs._admin_weather_channel({})
+        with pytest.raises(RuntimeError, match="weather plugin is not enabled"):
+            await bbs._admin_weather_channel({"location": "Le Havre"})
+
+    def test_weather_channel_cli_accepts_multiword_location(self):
+        args = admin._build_parser().parse_args(["weather-channel", "Le", "Havre"])
+        assert args.command == "weather-channel"
+        assert args.location == ["Le", "Havre"]

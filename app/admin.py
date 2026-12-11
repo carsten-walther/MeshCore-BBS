@@ -132,6 +132,9 @@ def _build_parser() -> _Parser:
     pac.add_argument("--channel", required=True)
     pac.add_argument("--text", required=True)
 
+    pw = sub.add_parser("weather-channel", add_help=False)
+    pw.add_argument("location", nargs="+")
+
     pa = sub.add_parser("advert", add_help=False)
     pa.add_argument("--flood", action="store_true")
 
@@ -171,6 +174,7 @@ def _help_text() -> str:
         f"  {y}advert-channel{r} --channel <name> --text <text>\n"
         f"                                      Post <text> into one channel now ({{name}} = BBS name)\n"
         f"  {y}advert-channels{r}               Send the configured channel adverts now\n"
+        f"  {y}weather-channel{r} <location>     Fetch current weather and post it to #test\n"
         f"\n"
         f"  {y}help{r}                          Show this help\n"
         f"  {y}quit{r}                          Exit the shell"
@@ -255,8 +259,16 @@ def _run_device(cfg: AppConfig, args: argparse.Namespace) -> None:
         assert isinstance(name, str)
         print(f"{GREEN}Advert sent to '{name}'.{RESET}")
 
+    elif cmd == "weather-channel":
+        result = _rpc(cfg, "weather-channel", {"location": " ".join(args.location)})
+        assert isinstance(result, str)
+        print(f"{GREEN}{result}{RESET}")
 
-_DEVICE_COMMANDS = ("contacts", "device-info", "advert", "advert-channel", "advert-channels")
+
+_DEVICE_COMMANDS = (
+    "contacts", "device-info", "advert", "advert-channel", "advert-channels",
+    "weather-channel",
+)
 
 
 def _run(cfg: AppConfig, store: BBSStore, args: argparse.Namespace) -> bool:

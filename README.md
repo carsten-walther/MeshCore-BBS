@@ -218,6 +218,7 @@ python app/admin.py advert            # send an advert now
 python app/admin.py advert --flood    # ... flooded
 python app/admin.py advert-channel --channel '#leipzig' --text "Store and forward messages at @[{name}]."
 python app/admin.py advert-channels   # send the configured channel adverts now
+python app/admin.py weather-channel Le Havre  # publish current weather to #test
 ```
 
 `advert-channel` posts an ad-hoc message into a single channel (creating it
