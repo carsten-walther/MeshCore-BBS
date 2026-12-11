@@ -203,6 +203,12 @@ class MeshCoreBBS:
                 "!tide-channel <port> [date] — post tide times to #test",
                 self._tide_channel_command,
             ))
+        if self._cfg.bbs.features.advert_admin_pubkeys:
+            plugins.append(CommandPlugin(
+                "advert",
+                "!advert --flood — send a flood advert (authorized device only)",
+                self._advert_command,
+            ))
         self._router = CommandRouter(
             self._store,
             max_message_length=self._cfg.bbs.messaging.max_len,
@@ -783,6 +789,22 @@ class MeshCoreBBS:
         if sent is None:
             return ["Could not publish the weather report to '#test'."]
         return [f"Weather for {location} published to '{sent}'."]
+
+    async def _advert_command(self, pubkey: str, name: str, arg: str) -> list[str]:
+        """Send a flood advert only for explicitly allowlisted full public keys."""
+        allowed = self._cfg.bbs.features.advert_admin_pubkeys
+        if pubkey.strip().lower() not in allowed:
+            _LOGGER.warning("Rejected !advert --flood from unauthorized contact %s", pubkey[:12])
+            return ["Not authorized to send adverts."]
+        if arg.strip() != "--flood":
+            return ["Usage: !advert --flood"]
+        result = await self._require_mc().commands.send_advert(flood=True)
+        if result is None or result.type == EventType.ERROR:
+            detail = getattr(result, "payload", "no response from device")
+            _LOGGER.error("Flood advert failed for authorized contact %s: %s", pubkey[:12], detail)
+            return ["Flood advert failed."]
+        _LOGGER.info("Flood advert requested by authorized contact %s", pubkey[:12])
+        return ["Flood advert sent."]
 
     async def _tide_channel_command(
         self, pubkey: str, name: str, arg: str

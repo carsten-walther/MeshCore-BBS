@@ -141,6 +141,7 @@ class FeaturesConfig:
         default_factory=lambda: ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
     )
     plugins: dict[str, dict] = field(default_factory=dict)
+    advert_admin_pubkeys: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -412,6 +413,11 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> AppConfig:
                 "commands", ["seen", "whoami", "stats", "ping", "weather", "solar", "tide"]
             ),
             plugins=_features_plugins(features_raw),
+            advert_admin_pubkeys=[
+                str(key).strip().lower()
+                for key in features_raw.get("advert_admin_pubkeys", [])
+                if isinstance(key, str) and len(key.strip()) == 64
+            ],
         ),
     )
 
