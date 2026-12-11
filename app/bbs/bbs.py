@@ -799,12 +799,17 @@ class MeshCoreBBS:
         if arg.strip() != "--flood":
             return ["Usage: !advert --flood"]
         result = await self._require_mc().commands.send_advert(flood=True)
-        if result is None or result.type == EventType.ERROR:
+        if result is None or result.type != EventType.OK:
+            event_type = getattr(getattr(result, "type", None), "value", "no_event")
             detail = getattr(result, "payload", "no response from device")
-            _LOGGER.error("Flood advert failed for authorized contact %s: %s", pubkey[:12], detail)
+            _LOGGER.error(
+                "Flood advert failed for authorized contact %s "
+                "(event_type=%s): %s",
+                pubkey[:12], event_type, detail,
+            )
             return ["Flood advert failed."]
-        _LOGGER.info("Flood advert requested by authorized contact %s", pubkey[:12])
-        return ["Flood advert sent."]
+        _LOGGER.info("Flood advert accepted by device for authorized contact %s", pubkey[:12])
+        return ["Flood advert accepted by device."]
 
     async def _tide_channel_command(
         self, pubkey: str, name: str, arg: str
