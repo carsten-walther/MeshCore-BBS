@@ -96,6 +96,7 @@ class MeshCoreBBS:
         self._mqtt: MqttPublisher | None = None
         self._admin_server: AdminServer | None = None
         self._weather_plugin: CommandPlugin | None = None
+        self._tide_plugin: CommandPlugin | None = None
 
     # --- Generic task runners (all scheduled work goes through these) ----
 
@@ -187,11 +188,20 @@ class MeshCoreBBS:
         self._weather_plugin = next(
             (plugin for plugin in plugins if plugin.name == "weather"), None
         )
+        self._tide_plugin = next(
+            (plugin for plugin in plugins if plugin.name == "tide"), None
+        )
         if self._weather_plugin is not None:
             plugins.append(CommandPlugin(
                 "weather-channel",
                 "!weather-channel <location> — post current weather to #test",
                 self._weather_channel_command,
+            ))
+        if self._tide_plugin is not None:
+            plugins.append(CommandPlugin(
+                "tide-channel",
+                "!tide-channel <port> [date] — post tide times to #test",
+                self._tide_channel_command,
             ))
         self._router = CommandRouter(
             self._store,
@@ -773,6 +783,26 @@ class MeshCoreBBS:
         if sent is None:
             return ["Could not publish the weather report to '#test'."]
         return [f"Weather for {location} published to '{sent}'."]
+
+    async def _tide_channel_command(
+        self, pubkey: str, name: str, arg: str
+    ) -> list[str]:
+        """Fetch tides via !tide and publish them to the #test MeshCore channel."""
+        port = arg.strip()
+        if not port:
+            return ["Usage: !tide-channel <port> [date]"]
+        if self._tide_plugin is None:
+            return ["Tide channel publishing requires the !tide plugin."]
+
+        lines = await self._tide_plugin.handler(pubkey, name, port)
+        message = " ".join(line.strip() for line in lines if line.strip())
+        if not message:
+            return [f"No tide result available for '{port}'."]
+
+        sent = await self._send_channel_advert(ChannelConfig(name="#test", text=message))
+        if sent is None:
+            return ["Could not publish the tide report to '#test'."]
+        return [f"Tide report for {port} published to '{sent}'."]
 
     async def _send_dm(self, contact: dict, text: str) -> bool:
         """Send a direct message to a resolved contact.
