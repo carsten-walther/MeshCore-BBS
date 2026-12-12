@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MeshCore BBS — Administration</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#e8edf5;background:#0b1220;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1c3550 0,transparent 42%),#0b1220}
+header{height:68px;border-bottom:1px solid #263449;background:#101b2cdd;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);position:sticky;top:0;backdrop-filter:blur(14px);z-index:2}
+.brand{display:flex;gap:12px;align-items:center;font-weight:700;letter-spacing:.2px}.logo{width:36px;height:36px;border-radius:11px;background:#1e786d;display:grid;place-items:center;color:#d9fff6}
+.status{font-size:12px;color:#8ee0c2;border:1px solid #286552;padding:6px 10px;border-radius:99px}
+main{max-width:1180px;margin:34px auto;padding:0 20px 60px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}h1{font-size:clamp(25px,4vw,34px);margin:0 0 7px}.muted{color:#9baac0;font-size:14px}.refresh{border:1px solid #3a4b63;background:#17253a;color:#e8edf5;padding:10px 14px;border-radius:10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card,.panel{background:#121e30;border:1px solid #27374d;border-radius:16px}.card{padding:18px}.card small{color:#9baac0}.value{font-size:30px;font-weight:700;margin-top:8px}.panel{margin-top:18px;padding:20px}.panel h2{font-size:17px;margin:0 0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{background:#17253a;border:1px solid #33455f;color:#cbd6e5;padding:9px 14px;border-radius:9px;cursor:pointer}.tab[aria-selected=true]{background:#1c655c;border-color:#338c7d;color:white}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #29384d;vertical-align:top}th{color:#9baac0;font-weight:600}td{overflow-wrap:anywhere}.table-wrap{overflow:auto}.empty{color:#9baac0;padding:16px 0}.error{color:#ffb4a9}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}input,select{background:#0d1726;border:1px solid #34465e;border-radius:9px;padding:10px;color:#e8edf5;min-width:170px}.hidden{display:none}.footer{color:#73839b;font-size:12px;margin-top:22px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{align-items:start;flex-direction:column}.panel{padding:14px}th,td{padding:10px 8px}}
+@media(max-width:390px){.cards{grid-template-columns:1fr 1fr}.value{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">⌁</div><div>MeshCore BBS <div class="muted" style="font-size:11px;font-weight:400">Administration</div></div></div><div class="status" id="state">Connexion…</div></header>
+<main>
+<div class="intro"><div><h1>Vue d’ensemble</h1><div class="muted">Supervision du serveur et gestion des données BBS</div></div><button class="refresh" id="refresh">Actualiser</button></div>
+<section class="cards">
+<div class="card"><small>Utilisateurs</small><div class="value" id="users-count">—</div></div>
+<div class="card"><small>Publications actives</small><div class="value" id="posts-count">—</div></div>
+<div class="card"><small>Salons</small><div class="value" id="rooms-count">—</div></div>
+<div class="card"><small>État radio</small><div class="value" id="radio-state" style="font-size:20px">—</div></div>
+</section>
+<nav class="tabs" aria-label="Administration">
+<button class="tab" data-tab="users" aria-selected="true">Utilisateurs</button><button class="tab" data-tab="rooms" aria-selected="false">Salons</button><button class="tab" data-tab="posts" aria-selected="false">Publications</button><button class="tab" data-tab="device" aria-selected="false">Équipement radio</button>
+</nav>
+<section class="panel" id="view-users"><h2>Utilisateurs enregistrés</h2><div class="toolbar"><input id="user-filter" placeholder="Filtrer nom ou clé publique" aria-label="Filtrer les utilisateurs"></div><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Clé publique</th><th>Salon courant</th><th>Dernière activité</th></tr></thead><tbody id="users-table"></tbody></table></div></section>
+<section class="panel hidden" id="view-rooms"><h2>Salons</h2><div class="table-wrap"><table><thead><tr><th>Salon</th><th>Membres</th><th>Dernière publication</th></tr></thead><tbody id="rooms-table"></tbody></table></div></section>
+<section class="panel hidden" id="view-posts"><h2>Publications récentes</h2><div class="toolbar"><select id="room-select" aria-label="Choisir un salon"></select><button class="refresh" id="load-posts">Charger</button></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Auteur</th><th>Date</th><th>Message</th></tr></thead><tbody id="posts-table"></tbody></table></div></section>
+<section class="panel hidden" id="view-device"><h2>Informations de l’équipement</h2><div id="device-info" class="empty">Chargement…</div></section>
+<div class="footer">Accès local authentifié · Les données sont lues via le service d’administration MeshCore BBS.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let userRows=[];
+function esc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function ago(ts){if(!ts)return "—";const s=Math.max(0,Math.floor(Date.now()/1000-ts));if(s<60)return s+" s";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";return Math.floor(s/86400)+" j"}
+async function api(path){const r=await fetch(path,{headers:{Accept:"application/json"}});if(r.status===401)throw Error("Authentification requise — rechargez et saisissez les identifiants.");if(!r.ok){let d={};try{d=await r.json()}catch{}throw Error(d.detail||("Erreur HTTP "+r.status))}return r.json()}
+function rows(id,data,cols){$(id).innerHTML=data.length?data.map(x=>"<tr>"+cols.map(c=>"<td>"+esc(c(x))+"</td>").join("")+"</tr>").join(""):'<tr><td colspan="4" class="empty">Aucune donnée</td></tr>'}
+async function loadDashboard(){const d=await api("/api/dashboard");$("users-count").textContent=d.users;$("posts-count").textContent=d.posts;$("rooms-count").textContent=d.rooms;$("state").textContent="BBS connecté";$("radio-state").textContent="Connecté"}
+async function loadUsers(){userRows=await api("/api/users");renderUsers()}
+function renderUsers(){const q=$("user-filter").value.toLowerCase();const data=userRows.filter(u=>(u.name+" "+u.pubkey+" "+(u.current_room||"")).toLowerCase().includes(q));rows("users-table",data,[u=>u.name,u=>u.pubkey,u=>u.current_room,u=>ago(u.last_seen)])}
+async function loadRooms(){const data=await api("/api/rooms");rows("rooms-table",data,[r=>r.name,r=>r.member_count,r=>r.last_post_at?ago(r.last_post_at):"Aucune publication"]);$("room-select").innerHTML=data.map(r=>'<option value="'+esc(r.name)+'">'+esc(r.name)+'</option>').join("")}
+async function loadPosts(){const room=$("room-select").value;if(!room)return;const data=await api("/api/posts?room="+encodeURIComponent(room));rows("posts-table",data,[p=>p.id,p=>p.author_name,p=>ago(p.created_at),p=>p.text])}
+async function loadDevice(){const d=await api("/api/device");$("device-info").innerHTML=Object.entries(d).map(([k,v])=>'<p><strong>'+esc(k.replaceAll("_"," "))+'</strong> : '+esc(typeof v==="object"?JSON.stringify(v):v)+'</p>').join("")}
+async function refresh(){try{$("state").textContent="Actualisation…";await loadDashboard();await loadUsers();await loadRooms();$("state").textContent="BBS connecté"}catch(e){$("state").textContent="Indisponible";$("state").className="status error";console.error(e);alert(e.message)}}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===b)));["users","rooms","posts","device"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==b.dataset.tab));if(b.dataset.tab==="device")loadDevice().catch(e=>alert(e.message));if(b.dataset.tab==="posts")loadPosts().catch(e=>alert(e.message))}));
+$("refresh").addEventListener("click",()=>refresh());$("user-filter").addEventListener("input",renderUsers);$("load-posts").addEventListener("click",()=>loadPosts().catch(e=>alert(e.message)));refresh();
+</script>
+</body></html>
