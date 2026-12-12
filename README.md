@@ -731,6 +731,18 @@ Routes: `F` = flood, `D` = direct (also includes `path`), `T` = transport-direct
 
 Omit the `mqtt` section (or leave `brokers: []`) to disable MQTT entirely.
 
+## Web administration (LAN)
+
+An optional, password-protected web interface is available on the local network.
+It is disabled unless `BBS_WEB_ADMIN_PASSWORD` is set. Docker deployments must
+also set `BBS_WEB_ADMIN_BIND` to the host's LAN IP so the published port is not
+bound to every network interface. See [docs/WEB_ADMIN.md](docs/WEB_ADMIN.md)
+for setup and security guidance.
+
+The first version provides a dashboard, user and room lists, recent post
+browsing, and device information. It uses the existing Unix admin socket and
+does not open a second radio connection or access SQLite from the web process.
+
 ## Logging
 
 ```
