@@ -50,7 +50,7 @@ def _rpc_sync(cmd: str, args: dict | None = None) -> object:
     config_path = os.environ.get("BBS_CONFIG", str(DEFAULT_CONFIG_PATH))
     cfg = load_config(config_path)
     path = socket_path(cfg.bbs.storage.db_path)
-    request = json.dumps({"cmd": cmd, "args": args or {}}) + "\\n"
+    request = json.dumps({"cmd": cmd, "args": args or {}}) + "\n"
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
             sock.settimeout(15.0)
