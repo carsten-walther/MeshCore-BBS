@@ -1,6 +1,4 @@
 """Focused tests for the web administration authentication boundary."""
-import os
-
 from fastapi.testclient import TestClient
 
 from webadmin import _WEB
