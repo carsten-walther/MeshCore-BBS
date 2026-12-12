@@ -7,6 +7,13 @@ services:
 
     environment:
       - BBS_CONFIG=/config/config.yaml
+      - BBS_WEB_ADMIN_PASSWORD=${BBS_WEB_ADMIN_PASSWORD:?Set a strong password in .env}
+      - BBS_WEB_ADMIN_HOST=0.0.0.0
+      - BBS_WEB_ADMIN_PORT=8080
+
+    # Bind only to the server LAN address, not every host interface.
+    ports:
+      - "${BBS_WEB_ADMIN_BIND:?Set the server LAN IP in .env}:8080:8080"
 
     # /config — config.yaml (editable on the host without rebuilding the image)
     # /data   — bbs.db and log files (set db_path: /data/bbs.db in config.yaml)
