@@ -31,3 +31,9 @@ def test_web_admin_accepts_configured_admin(monkeypatch):
     response = client.get("/", auth=("admin", "test-secret"))
     assert response.status_code == 200
     assert "MeshCore BBS" in response.text
+
+def test_web_admin_is_disabled_without_password(monkeypatch):
+    monkeypatch.delenv("BBS_WEB_ADMIN_PASSWORD", raising=False)
+    client = TestClient(_WEB)
+    response = client.get("/", auth=("admin", "irrelevant"))
+    assert response.status_code == 503
