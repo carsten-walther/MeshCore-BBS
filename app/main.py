@@ -5,6 +5,8 @@ import logging
 import logging.handlers
 import os
 
+from webadmin import run_web_admin
+
 from bbs.bbs import MeshCoreBBS
 from bbs.config import DEFAULT_CONFIG_PATH, load_config
 
@@ -39,7 +41,7 @@ async def main() -> None:
     _setup_logging(cfg.bbs.logging.file, cfg.bbs.logging.backup_count, cfg.bbs.logging.level)
 
     bbs = MeshCoreBBS(cfg)
-    await bbs.start()
+    await asyncio.gather(bbs.start(), run_web_admin())
 
 
 if __name__ == "__main__":
