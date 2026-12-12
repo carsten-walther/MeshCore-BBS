@@ -152,7 +152,7 @@ class TestBbsHandlers:
         handlers = _bare_bbs()._admin_handlers()
         assert set(handlers) == {
             "contacts", "device-info", "advert", "advert-channels", "advert-channel",
-            "weather-channel",
+            "weather-channel", "web-dashboard", "web-users", "web-rooms", "web-posts",
         }
 
     async def test_contacts_selects_json_safe_fields(self):
