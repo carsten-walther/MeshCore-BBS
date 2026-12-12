@@ -5,10 +5,9 @@ import logging
 import logging.handlers
 import os
 
-from webadmin import run_web_admin
-
 from bbs.bbs import MeshCoreBBS
 from bbs.config import DEFAULT_CONFIG_PATH, load_config
+from webadmin import run_web_admin
 
 _LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
 
