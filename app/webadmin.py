@@ -53,7 +53,7 @@ def _rpc_sync(cmd: str, args: dict | None = None) -> object:
     request = json.dumps({"cmd": cmd, "args": args or {}}) + "\n"
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.settimeout(15.0)
+            sock.settimeout(70.0)
             sock.connect(str(path))
             sock.sendall(request.encode())
             line = sock.makefile("rb").readline()
