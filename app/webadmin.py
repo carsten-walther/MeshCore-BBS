@@ -12,6 +12,7 @@ import logging
 import os
 import socket
 from pathlib import Path
+from typing import Annotated
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -31,7 +32,7 @@ def _password() -> str:
     return os.environ.get("BBS_WEB_ADMIN_PASSWORD", "")
 
 
-def _authenticate(credentials: HTTPBasicCredentials = Depends(_SECURITY)) -> str:
+def _authenticate(credentials: Annotated[HTTPBasicCredentials, Depends(_SECURITY)]) -> str:
     expected = _password()
     if not expected:
         raise HTTPException(status_code=503, detail="Web administration is not configured")
