@@ -696,7 +696,35 @@ class MeshCoreBBS:
             "advert-channel": self._admin_advert_channel,
             "advert-channels": self._admin_advert_channels,
             "weather-channel": self._admin_weather_channel,
+            "web-dashboard": self._admin_web_dashboard,
+            "web-users": self._admin_web_users,
+            "web-rooms": self._admin_web_rooms,
+            "web-posts": self._admin_web_posts,
         }
+
+
+    async def _admin_web_dashboard(self, args: dict) -> dict:
+        """Read-only dashboard summary served to the authenticated web UI."""
+        return self._store.get_stats()
+
+    async def _admin_web_users(self, args: dict) -> list[dict]:
+        """Return user records without exposing private-message contents."""
+        fields = ("pubkey", "name", "current_room", "last_seen")
+        return [{key: row[key] for key in fields} for row in self._store.list_all_users()]
+
+    async def _admin_web_rooms(self, args: dict) -> list[dict]:
+        """Return room statistics for the web UI."""
+        fields = ("name", "member_count", "last_post_at")
+        return [{key: row[key] for key in fields} for row in self._store.list_rooms_with_stats()]
+
+    async def _admin_web_posts(self, args: dict) -> list[dict]:
+        """Return recent visible posts for one room; never return deleted rows."""
+        room = str(args.get("room", "")).strip()
+        limit = args.get("limit", 50)
+        if not room or not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise RuntimeError("Invalid room or limit.")
+        fields = ("id", "room", "author_name", "text", "created_at")
+        return [{key: row[key] for key in fields} for row in self._store.list_posts(room, limit)]
 
     # Contact fields forwarded over the socket — an explicit selection so a
     # future non-JSON-serializable field in the library can't break replies.
