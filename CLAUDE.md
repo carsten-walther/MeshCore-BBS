@@ -35,7 +35,7 @@ not the app's native Room Server UI.
   (DEVICE_INFO, self_info radio, STATS_CORE, STATS_RADIO, STATS_PACKETS).
 - `app/bbs/config.py` — dataclass config + YAML loader. Auto-creates the config
   file at the given path if missing (default `config/config.yaml`). Sections: connection (tcp/serial/ble),
-  radio (freq/bw/sf/cr/tx_power in MeshCore units, None = leave as-is),
+  radio (freq in MHz, bw in kHz, sf/cr/tx_power; None = leave as-is),
   bbs (name, latitude, longitude, language, strings + 7 nested sub-sections):
   `advert` (enabled, flood, times, flood_scope),
   `channels` (a LIST of per-channel adverts, each `name` + `times` +

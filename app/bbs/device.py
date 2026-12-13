@@ -54,8 +54,8 @@ async def apply_radio_config(mc: MeshCore, radio: RadioConfig) -> None:
             _LOGGER.warning(f"Could not apply radio params: {result.payload}")
         else:
             _LOGGER.info(
-                f"Radio set: freq={radio.frequency} kHz, "
-                f"bw={radio.bandwidth} Hz, "
+                f"Radio set: freq={radio.frequency} MHz, "
+                f"bw={radio.bandwidth} kHz, "
                 f"sf={radio.spreading_factor}, "
                 f"cr={radio.coding_rate}."
             )
