@@ -168,7 +168,31 @@ class MeshCoreBBS:
         if active_brokers:
             public_key = self._mc.self_info.get("public_key", "")
             device_info = await query_device_info(self._mc)
-            self._mqtt = MqttPublisher(self._cfg.mqtt, self._cfg.bbs.name, public_key, device_info)
+            device_private_key = ""
+            if any(b.use_jwt_auth and not b.private_key for b in active_brokers):
+                try:
+                    res = await self._mc.commands.export_private_key()
+                    if res.type == EventType.PRIVATE_KEY:
+                        raw_key = res.payload.get("private_key", b"")
+                        device_private_key = (
+                            raw_key.hex() if isinstance(raw_key, (bytes, bytearray)) else str(raw_key)
+                        )
+                        _LOGGER.info("Exported private key from MeshCore device for MQTT JWT auth.")
+                    else:
+                        _LOGGER.warning(
+                            f"Could not export private key from device ({res.type}); "
+                            "set private_key in config.yaml if firmware export is disabled."
+                        )
+                except Exception as e:
+                    _LOGGER.warning(f"Failed to export private key from device: {e}")
+
+            self._mqtt = MqttPublisher(
+                self._cfg.mqtt,
+                self._cfg.bbs.name,
+                public_key,
+                device_info,
+                private_key=device_private_key,
+            )
             await self._mqtt.start()
 
         # Open persistence and make the config-defined rooms available.

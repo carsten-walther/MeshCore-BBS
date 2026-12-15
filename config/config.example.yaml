@@ -92,6 +92,22 @@ bbs:
                                # plugins:
                                #   weather:
                                #     location: Dresden   # default: Leipzig; '' = require an argument
-mqtt:
-  iata: LOC                    # station code used in topic names
-  brokers: []                  # e.g. [{host: broker.local, port: 1883, qos: 0}]
+  mqtt:
+    iata_code: LOC               # 3-letter station code used in topic names
+    brokers: []                  # list of broker configs; example:
+      # - name: openhop
+      #   enabled: true
+      #   host: mqtt.example.org
+      #   port: 443
+      #   transport: websockets  # tcp or websockets
+      #   username: ''           # ignored when use_jwt_auth is true
+      #   password: ''           # ignored when use_jwt_auth is true
+      #   use_jwt_auth: true     # sign Ed25519 JWT (username becomes v1_<PUBLIC_KEY>)
+      #   audience: ''           # JWT 'aud' claim (defaults to host if empty)
+      #   private_key: ''        # optional 64-byte hex key override (auto-exported from radio if empty)
+      #   tls:
+      #     enabled: true
+      #     verify: true
+      #   qos: 0
+      #   retain: false          # packets topic only; status is always retained
+      #   keepalive: 60

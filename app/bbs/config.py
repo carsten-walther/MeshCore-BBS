@@ -161,15 +161,26 @@ class BbsConfig:
 
 
 @dataclass
+class MqttTlsConfig:
+    """TLS settings for an MQTT broker."""
+    enabled: bool = False
+    verify: bool = True
+
+
+@dataclass
 class MqttBrokerConfig:
     """Settings for one MQTT broker connection."""
+    name: str = ""
     enabled: bool = True
     host: str = ""
     port: int = 1883
+    transport: str = "tcp"
     username: str = ""
     password: str = ""
-    tls: bool = False
-    tls_verify: bool = True
+    use_jwt_auth: bool = False
+    audience: str = ""
+    private_key: str = ""
+    tls: MqttTlsConfig = field(default_factory=MqttTlsConfig)
     qos: int = 0
     retain: bool = False
     keepalive: int = 60
@@ -178,9 +189,8 @@ class MqttBrokerConfig:
 @dataclass
 class MqttConfig:
     """MQTT publishing settings."""
-    iata: str = "LOC"
+    iata_code: str = "LOC"
     brokers: list[MqttBrokerConfig] = field(default_factory=list)
-
 
 @dataclass
 class RadioConfig:
@@ -423,23 +433,31 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> AppConfig:
         tx_power=int(v) if (v := radio_raw.get("tx_power")) is not None else None,
     )
 
+    def _parse_broker(b: dict) -> MqttBrokerConfig:
+        tls_raw = b.get("tls") or {}
+        return MqttBrokerConfig(
+            name=str(b.get("name", MqttBrokerConfig.name)),
+            enabled=bool(b.get("enabled", MqttBrokerConfig.enabled)),
+            host=str(b.get("host", MqttBrokerConfig.host)),
+            port=int(b.get("port", MqttBrokerConfig.port)),
+            transport=str(b.get("transport", MqttBrokerConfig.transport) or "tcp"),
+            username=str(b.get("username", MqttBrokerConfig.username)),
+            password=str(b.get("password", MqttBrokerConfig.password)),
+            use_jwt_auth=bool(b.get("use_jwt_auth", MqttBrokerConfig.use_jwt_auth)),
+            audience=str(b.get("audience", MqttBrokerConfig.audience)),
+            private_key=str(b.get("private_key", MqttBrokerConfig.private_key)),
+            tls=MqttTlsConfig(
+                enabled=bool(tls_raw.get("enabled", MqttTlsConfig.enabled)),
+                verify=bool(tls_raw.get("verify", MqttTlsConfig.verify)),
+            ),
+            qos=_valid_qos(b.get("qos", MqttBrokerConfig.qos), b.get("host", "?")),
+            retain=bool(b.get("retain", MqttBrokerConfig.retain)),
+            keepalive=int(b.get("keepalive", MqttBrokerConfig.keepalive)),
+        )
+
     mqtt = MqttConfig(
-        iata=mqtt_raw.get("iata", MqttConfig.iata),
-        brokers=[
-            MqttBrokerConfig(
-                enabled=b.get("enabled", MqttBrokerConfig.enabled),
-                host=b.get("host", MqttBrokerConfig.host),
-                port=int(b.get("port", MqttBrokerConfig.port)),
-                username=b.get("username", MqttBrokerConfig.username),
-                password=b.get("password", MqttBrokerConfig.password),
-                tls=b.get("tls", MqttBrokerConfig.tls),
-                tls_verify=b.get("tls_verify", MqttBrokerConfig.tls_verify),
-                qos=_valid_qos(b.get("qos", MqttBrokerConfig.qos), b.get("host", "?")),
-                retain=b.get("retain", MqttBrokerConfig.retain),
-                keepalive=int(b.get("keepalive", MqttBrokerConfig.keepalive)),
-            )
-            for b in mqtt_raw.get("brokers", [])
-        ],
+        iata_code=str(mqtt_raw.get("iata_code", MqttConfig.iata_code)),
+        brokers=[_parse_broker(b) for b in mqtt_raw.get("brokers", [])],
     )
 
     return AppConfig(connection=connection, radio=radio, bbs=bbs, mqtt=mqtt)

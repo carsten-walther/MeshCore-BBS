@@ -652,7 +652,7 @@ topics.
 
 ## MQTT
 
-The BBS can publish radio data to one or more MQTT brokers:
+The BBS can publish radio data to one or more MQTT brokers, supporting standard TCP/TLS as well as WebSockets and Ed25519 JWT authentication used by openHop / MeshMapper observers:
 
 ```
 meshcore/{IATA}/{PUBLIC_KEY}/status   — device online / offline (retained)
@@ -663,29 +663,36 @@ Add an `mqtt` section to `config.yaml`:
 
 ```yaml
 mqtt:
-  iata: LOC                      # 3-letter location code
+  iata_code: LOC                 # 3-letter location code
   brokers:
-    - enabled: true
-      host: broker.example.com
+    - name: local
+      enabled: true
+      host: ://example.com
       port: 1883
+      transport: tcp             # tcp or websockets (default: tcp)
       username: user
       password: secret
-      tls: false                 # optional
-      tls_verify: true           # optional (ignored when tls: false)
-      qos: 0                     # optional
-      retain: false              # optional (packets topic only; status is always retained)
-      keepalive: 60              # optional
-    - enabled: true
-      host: broker2.example.com
-      port: 8883
-      username: user2
-      password: secret2
-      tls: true
+      tls:
+        enabled: false
+        verify: true
+      qos: 0
+      retain: false
+      keepalive: 60
+
+    - name: openhop
+      enabled: true
+      host: mqtt.example.org
+      port: 443
+      transport: websockets
+      use_jwt_auth: true         # signs 24h EdDSA JWT; sets username to v1_{PUBLIC_KEY}
+      audience: mqtt.example.org # optional JWT 'aud' claim
+      private_key: ""            # optional 64-byte hex key override (auto-exported if empty)
+      tls:
+        enabled: true
+        verify: true
 ```
 
-`PUBLIC_KEY` is the companion radio's public key, read from `MeshCore.self_info`
-after connect. Each broker runs its own background task with a persistent
-connection and reconnects automatically (30 s delay).
+`PUBLIC_KEY` is the companion radio's public key, read from `MeshCore.self_info` upon connection. When `use_jwt_auth: true` is set without a `private_key`, the BBS attempts to auto-export the key from the radio at startup (requires compatible firmware). Each broker runs its own background task with a persistent connection and reconnects automatically (30 s delay).
 
 **`…/status` payload** (device info queried once at startup):
 ```json
