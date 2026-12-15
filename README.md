@@ -94,8 +94,8 @@ connection:
 
 # LoRa radio (set all four or none; null = leave device value unchanged)
 radio:
-  frequency: 869.618        # kHz
-  bandwidth: 62.500         # Hz
+  frequency: 869.618        # MHz
+  bandwidth: 62.500         # kHz
   spreading_factor: 8
   coding_rate: 8
   tx_power: 22              # dBm (independent of the four above)

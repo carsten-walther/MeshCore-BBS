@@ -22,8 +22,8 @@ radio:
   # null means: leave the device's flashed value unchanged (recommended).
   # To set values, ALL of frequency/bandwidth/spreading_factor/coding_rate
   # must be given together.
-  frequency: null              # kHz, e.g. 869.618
-  bandwidth: null              # Hz,  e.g. 62.5
+  frequency: null              # MHz, e.g. 869.618
+  bandwidth: null              # kHz, e.g. 62.5
   spreading_factor: null       # e.g. 8
   coding_rate: null            # e.g. 8
   tx_power: null               # dBm, e.g. 22
